@@ -7,13 +7,18 @@
 
 using Clock = std::chrono::steady_clock;
 constexpr auto TIMER_INTERVAL = std::chrono::microseconds(16667); //60hz
-constexpr auto CYCLE_INTERVAL = std::chrono::microseconds(1428); //~700hz ish
 
 int main(int argc, char * argv[]) {
     std::string filepath;
+    uint16_t ipf = 12;
     if(argc > 1) {
         filepath = argv[1];
+        
+        if(argc > 2) //if instructions per frame argument included
+        ipf = static_cast<uint16_t>(std::stoi(argv[2]));
     }
+
+    auto CYCLE_INTERVAL = std::chrono::microseconds(16667 / ipf); //60hz divided by instructions per frame
 
     Chip8 chip8; //allocate chip8 class on stack 
     Platform platform;

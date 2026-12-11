@@ -134,7 +134,7 @@ void Chip8::cycle()
                 case 0x3: //logical XOR
                     V[X] = V[X] ^ V[Y];
                     break;
-                case 0x4: //add
+                case 0x4: { //add
                     uint16_t sum = V[X] + V[Y]; //value could be more than 8 bits in the case of an overflow
                     V[X] = sum & 0xFF; //mask sum to 8 bits
                     
@@ -146,6 +146,7 @@ void Chip8::cycle()
                         V[0xF] = 0;
                     }
                     break;
+                }
                 case 0x5: { //subtract Y - X
                     uint8_t flag = (V[X] >= V[Y]) ? 1 : 0;
                     V[X] = V[X] - V[Y];
