@@ -6,7 +6,7 @@ It implements all basic functionality of the CHIP-8 spec, but does not implement
 ## Running the Emulator
 Compile the emulator using the makefile provided. Make sure you have SDL3 installed to display the programs. The compiler will produce a `chip8` file, and you can then run programs using the following command:
 ``` sh
-./chip8 "PATH_TO_FILE"
+./chip8 "PATH_TO_FILE" <instructions per frame> (optional)
 ```
 
 ## Examples
