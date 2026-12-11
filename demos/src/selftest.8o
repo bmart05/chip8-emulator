@@ -1,0 +1,101 @@
+# selftest.8o
+# Checks the emulator behaviours the demos rely on, then bounces a ball
+# in time with the 60hz delay timer so the --ipf setting can be eyeballed.
+#
+# Row of results, left to right (check mark = pass, X = fail):
+#   1. 9XY0 with equal registers does not touch I
+#   2. 9XY0 with unequal registers skips and does not touch I
+#   3. 8XY4 sets VF on carry, and the sum wraps (200 + 100 = 44)
+#   4. 8XY4 clears VF when there is no carry
+#   5. 8XY5 sets VF when there is no borrow
+
+:alias px v8
+:alias py v9
+:alias ok vA
+
+: pass-spr 0x02 0x04 0x88 0x50 0x20
+: fail-spr 0x88 0x50 0x20 0x50 0x88
+: ball     0x3C 0x7E 0xFF 0xFF 0xFF 0xFF 0x7E 0x3C
+: marker   0x5A
+
+: result
+	i := fail-spr
+	if ok == 1 then i := pass-spr
+	sprite px py 5
+	px += 8
+;
+
+: main
+	clear
+	px := 4
+	py := 4
+
+	# 1. equal registers: no skip, and I must still point at marker
+	i := marker
+	v0 := 7
+	v1 := 7
+	if v0 == v1 then v2 := 0
+	load v0
+	ok := 0
+	if v0 == 0x5A then ok := 1
+	result
+
+	# 2. unequal registers: skip the next instruction, I unchanged
+	i := marker
+	v0 := 1
+	v1 := 2
+	v2 := 1
+	if v0 == v1 then v2 := 0
+	load v0
+	ok := 0
+	if v0 == 0x5A then ok := 1
+	if v2 != 1 then ok := 0
+	result
+
+	# 3. carry set
+	v0 := 200
+	v1 := 100
+	v0 += v1
+	ok := 0
+	if vf == 1 then ok := 1
+	if v0 != 44 then ok := 0
+	result
+
+	# 4. carry clear
+	v0 := 10
+	v1 := 20
+	v0 += v1
+	ok := 0
+	if vf == 0 then ok := 1
+	if v0 != 30 then ok := 0
+	result
+
+	# 5. subtract without borrow
+	v0 := 5
+	v1 := 3
+	v0 -= v1
+	ok := 0
+	if vf == 1 then ok := 1
+	if v0 != 2 then ok := 0
+	result
+
+	# bouncing ball, one pixel per 60hz frame
+	v3 := 1
+	v5 := 0
+	py := 20
+	i := ball
+	sprite v5 py 8
+	loop
+		v4 := 1
+		delay := v4
+		loop
+			vf := delay
+			while vf != 0
+		again
+		i := ball
+		sprite v5 py 8
+		v5 += v3
+		if v5 == 56 then v3 := 255
+		if v5 == 0 then v3 := 1
+		sprite v5 py 8
+	again

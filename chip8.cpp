@@ -67,7 +67,7 @@ void Chip8::cycle()
     Memory is read 8-bits at a time, but instructions are 16-bits
     This combines two readings by reading the upper half, then  bitwise shifting it 8 bits up and ORing it with the lower half
     */
-    uint16_t opcode = (memory[pc] << 8 | memory[pc + 1]);
+    uint16_t opcode = (memory[pc & 0xFFF] << 8 | memory[(pc + 1) & 0xFFF]);
 
     pc += 2; //increment PC to next instruction
 
@@ -134,17 +134,13 @@ void Chip8::cycle()
                 case 0x3: //logical XOR
                     V[X] = V[X] ^ V[Y];
                     break;
-                case 0x4: //add
-                    V[X] = V[X] + V[Y];
-                    
-                    //set carry flag if overflow
-                    if (V[X] > 255) {
-                        V[0xF] = 1;
-                    }
-                    else {
-                        V[0xF] = 0;
-                    }
+                case 0x4: { //add
+                    //compute the sum at full width so the carry is not lost when it wraps to 8 bits
+                    uint16_t sum = V[X] + V[Y];
+                    V[X] = static_cast<uint8_t>(sum);
+                    V[0xF] = (sum > 255) ? 1 : 0; //set carry flag if overflow
                     break;
+                }
                 case 0x5: { //subtract Y - X
                     uint8_t flag = (V[X] >= V[Y]) ? 1 : 0;
                     V[X] = V[X] - V[Y];
@@ -187,6 +183,7 @@ void Chip8::cycle()
             if(V[X] != V[Y]) {
                 pc += 2;
             }
+            break;
         case 0xA:
             I = NNN;
             break;
@@ -207,7 +204,7 @@ void Chip8::cycle()
             V[0xF] = 0;
 
             for(uint8_t i = 0; i < N; i++) {
-                uint8_t sprite_data = memory[I + i];
+                uint8_t sprite_data = memory[(I + i) & 0xFFF]; //wrap within 4KB so reads never leave the memory array
 
                 uint8_t py = y_coord + i;
 
@@ -281,14 +278,14 @@ void Chip8::cycle()
                 case 0x33: { //load individual digits of a binary number into consecutive memory slots
                     uint8_t value = V[X];    
 
-                    memory[I] = value / 100; //hundreds digit
-                    memory[I+1] = (value / 10) % 10; //tens digit
-                    memory[I+2] = value % 10; //ones digit
+                    memory[I & 0xFFF] = value / 100; //hundreds digit
+                    memory[(I+1) & 0xFFF] = (value / 10) % 10; //tens digit
+                    memory[(I+2) & 0xFFF] = value % 10; //ones digit
                     break;
                 }
                 case 0x55: //load registers 0-X into memory
                     for(uint8_t i = 0; i <= X; i++) {
-                        memory[I+i] = V[i]; //store value into memory from index register
+                        memory[(I+i) & 0xFFF] = V[i]; //store value into memory from index register
                     }
 
                     if(MEMORY_QUIRK) { 
@@ -297,7 +294,7 @@ void Chip8::cycle()
                     break;
                 case 0x65: //store values from I-I+X into registers 0-X
                     for(uint8_t i = 0; i <= X; i++) {
-                        V[i] = memory[I+i]; //load value from memory into register
+                        V[i] = memory[(I+i) & 0xFFF]; //load value from memory into register
                     }
 
                     if(MEMORY_QUIRK) { 
