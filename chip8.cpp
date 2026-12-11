@@ -135,10 +135,11 @@ void Chip8::cycle()
                     V[X] = V[X] ^ V[Y];
                     break;
                 case 0x4: //add
-                    V[X] = V[X] + V[Y];
+                    uint16_t sum = V[X] + V[Y]; //value could be more than 8 bits in the case of an overflow
+                    V[X] = sum & 0xFF; //mask sum to 8 bits
                     
                     //set carry flag if overflow
-                    if (V[X] > 255) {
+                    if (sum > 255) {
                         V[0xF] = 1;
                     }
                     else {
@@ -187,6 +188,7 @@ void Chip8::cycle()
             if(V[X] != V[Y]) {
                 pc += 2;
             }
+            break;
         case 0xA:
             I = NNN;
             break;
